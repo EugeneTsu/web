@@ -1,0 +1,165 @@
+<!--
+Лабораторная работа N2. Работа с графическими элементами
+Напишите скрипт в соответствии со своим вариантом. Картинки для графики используйте свои. 
+В некоторых заданиях возможно придется работать со слоями.
+2. В тело документа помещены рисунки футбольного мяча и футбольных ворот. 
+Клик по рисунку мяча отправляет его по случайным координатам в пределах окна. 
+Если мяч оказыватся в пределах ворот, то выходит окно alert с сообщением «Гол!» и набранным счетом.
+-->
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Лабораторная работа №2 — Работа с графическими элементами</title>
+  <style>
+    /* Контейнер для слоёв: создаёт контекст позиционирования */
+    #gameContainer {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden; /* запрещает элементам выходить за пределы окна */
+    }
+
+    /* Ворота — статичный графический элемент */
+    #goal {
+      position: absolute;
+      top: 100px;
+      left: 50%;
+      transform: translateX(-50%); /* центрируем по горизонтали */
+      width: 200px;
+      height: 120px;
+      background-image: url('goal.png');
+      background-size: contain;
+      background-repeat: no-repeat;
+    }
+
+    /* Мяч — интерактивный элемент */
+    #ball {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      background-image: url('ball.png');
+      background-size: cover;
+      cursor: pointer;
+      /* Начальное положение: внизу по центру */
+      bottom: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="gameContainer">
+    <div id="goal"></div>
+    <div id="ball" title="Кликните по мячу, чтобы отправить его!"></div>
+  </div>
+
+  <script>
+    // === Глобальные переменные ===
+    const ball = document.getElementById('ball');
+    const goal = document.getElementById('goal');
+    let score = 0; // счётчик голов
+
+    /**
+     Генерирует случайные координаты (x, y) в пределах окна браузера,
+     учитывая размеры мяча, чтобы он не выходил за границы.
+     */
+    function getRandomPosition() {
+      // window.innerWidth — ширина окна; вычитаем ширину мяча, чтобы он не уходил за правый край
+      const maxX = window.innerWidth - ball.offsetWidth;
+      const maxY = window.innerHeight - ball.offsetHeight;
+
+      // Math.random() даёт число от 0 до 1, умножаем на макс. координату и округляем
+      const x = Math.floor(Math.random() * maxX);
+      const y = Math.floor(Math.random() * maxY);
+
+      return { x, y }; // объект с координатами
+    }
+
+    /**
+     * Проверяет, находится ли ЦЕНТР мяча внутри прямоугольника ворот.
+     * Это более реалистичная логика, чем полное перекрытие.
+     * @param {DOMRect} ballRect — прямоугольник мяча (из getBoundingClientRect())
+     * @param {DOMRect} goalRect — прямоугольник ворот
+     * @returns {boolean} true, если центр мяча внутри ворот
+     */
+    function isBallInGoal(ballRect, goalRect) {
+      // Вычисляем координаты центра мяча
+      const ballCenterX = ballRect.left + ballRect.width / 2;
+      const ballCenterY = ballRect.top + ballRect.height / 2;
+
+      // Проверяем, лежит ли центр внутри границ ворот
+      return (
+        ballCenterX >= goalRect.left &&
+        ballCenterX <= goalRect.right &&
+        ballCenterY >= goalRect.top &&
+        ballCenterY <= goalRect.bottom
+      );
+    }
+
+    // === Основной обработчик: клик по мячу ===
+    ball.addEventListener('click', function () {
+      // 1. Получаем случайные координаты
+      const newPos = getRandomPosition();
+
+      // 2. Перемещаем мяч, отключая "bottom", так как используем "top"
+      ball.style.left = newPos.x + 'px';
+      ball.style.top = newPos.y + 'px';
+      ball.style.bottom = 'auto'; // иначе top игнорируется
+
+      // 3. ВАЖНО: откладываем проверку попадания, чтобы браузер УСПЕЛ
+      //    перерисовать мяч в новом положении до появления alert().
+      //    Без этого alert() блокирует отрисовку, и пользователь не увидит гол.
+      setTimeout(() => {
+        // Получаем актуальные размеры и позиции элементов
+        const ballRect = ball.getBoundingClientRect(); // прямоугольник мяча относительно окна
+        const goalRect = goal.getBoundingClientRect(); // прямоугольник ворот
+
+        // Проверяем попадание
+        if (isBallInGoal(ballRect, goalRect)) {
+          score++; // увеличиваем счёт
+          alert(`ГОЛ! Текущий счёт: ${score}`);
+        }
+      }); // минимальная задержка — достаточно для перерисовки
+    });
+
+    /*
+    // Нажмите клавишу "G", чтобы мгновенно отправить мяч в центр ворот
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'g' || event.key === 'G') {
+        // Получаем текущее положение ворот
+        const goalRect = goal.getBoundingClientRect();
+        
+        // Вычисляем координаты центра ворот с учётом размера мяча:
+        // Чтобы центр мяча совпал с центром ворот, вычитаем половину размера мяча
+        const targetX = goalRect.left + goalRect.width / 2 - ball.offsetWidth / 2;
+        const targetY = goalRect.top + goalRect.height / 2 - ball.offsetHeight / 2;
+
+        // Перемещаем мяч точно в центр ворот
+        ball.style.left = targetX + 'px';
+        ball.style.top = targetY + 'px';
+        ball.style.bottom = 'auto';
+
+        // Откладываем проверку, чтобы мяч отрисовался
+        setTimeout(() => {
+          const updatedBallRect = ball.getBoundingClientRect();
+          const currentGoalRect = goal.getBoundingClientRect();
+          
+          if (isBallInGoal(updatedBallRect, currentGoalRect)) {
+            score++;
+            alert(`ГОЛ! Текущий счёт: ${score} (тестовый гол по клавише G)`);
+          }
+        }, 0);
+      }
+    });
+    */
+
+    // === Обработка изменения размера окна (опционально) ===
+    // При изменении размера окна границы для getRandomPosition() обновятся автоматически,
+    // так как window.innerWidth/Height динамические.
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!--
+Лабораторная работа N3. Навигационное меню
+Напишите скрипт в соответствии со своим вариантом. Меню должно быть работающим – 
+то есть, отправлять на соответствующие странички (у вас навигационное меню!).
+Напишите меню-паровозик: в линию расположены «вагоны»-пункты меню, по умолчанию 
+активен самый первый слева вагон (активность может быть выделена цветом, жирным шрифтом и т.п.). 
+Наведение мыши на первый вагон заставляет паровозик двигаться (первый вагон «уезжает» влево, 
+активным становится второй вагон и т. д.) 
+Клик по «вагону» вызывает переход по соответствующей ссылке.
+-->
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Лабораторная работа №3 — Меню-паровозик</title>
+  <style>
+    /* Центрирование всего экрана */
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #fafafa;
+      font-family: Arial, sans-serif;
+    }
+
+    /* Контейнер меню-паровозика */
+    #trainMenu {
+      display: flex;
+      align-items: center;
+      gap: 12px; /* расстояние между вагонами */
+      padding: 20px;
+      background-color: #f5f5f5;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    /* Стиль "вагончика" */
+    .wagon {
+      padding: 14px 24px;
+      background-color: #e0e0e0;
+      border: 2px solid #bbb;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #222;
+      font-weight: normal;
+      font-size: 18px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 7s ease, opacity 7s ease, 
+                  background-color 0.2s, color 0.2s, border-color 0.2s;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Активный вагон — выделен */
+    .wagon.active {
+      background-color: #2196F3; /* яркий синий */
+      color: white;
+      font-weight: bold;
+      border-color: #0d7ae9;
+      z-index: 3; /* остаётся поверх при анимации */
+    }
+
+    /* Класс "уезжающего" вагона */
+    .wagon.leaving {
+      transform: translateX(-120vw); /* уезжает за левый край экрана */
+      opacity: 0;
+      z-index: 0; /* уходит под другие */
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Меню-паровозик -->
+  <nav id="trainMenu" aria-label="Навигационное меню">
+    <a href="lab3_p1.html" class="wagon active">Главная</a>
+    <a href="lab3_p2.html" class="wagon">Услуги</a>
+    <a href="lab3_p3.html" class="wagon">О нас</a>
+    <a href="lab3_p4.html" class="wagon">Контакты</a>
+    <a href="lab3_p5.html" class="wagon">Блог</a>
+  </nav>
+
+  <script>
+    // === Инициализация ===
+    const menu = document.getElementById('trainMenu');
+    // Преобразуем NodeList в массив для удобства
+    const wagons = Array.from(menu.querySelectorAll('.wagon'));
+
+    /**
+     * Обновляет активность: делает активным первый вагон, у которого НЕТ класса 'leaving'
+     * и добавляет к нему обработчик наведения.
+     */
+    function updateActiveWagon() {
+      // Находим первый НЕ уехавший вагон
+      const nextActive = wagons.find(wagon => !wagon.classList.contains('leaving'));
+      
+      // Снимаем активность со всех
+      wagons.forEach(w => w.classList.remove('active'));
+      
+      if (nextActive) {
+        nextActive.classList.add('active');
+        // Добавляем обработчик наведения ТОЛЬКО активному
+        nextActive.addEventListener('mouseenter', startLeaving);
+      }
+    }
+
+    // Запускает "уезжание" текущего активного вагона.
+    function startLeaving(event) { // event — событие наведения
+      const wagon = event.currentTarget;
+
+      // Убираем обработчик, чтобы не сработал повторно
+      wagon.removeEventListener('mouseenter', startLeaving);
+
+      // Добавляем класс "уезжающего" — начнётся CSS-анимация
+      wagon.classList.add('leaving');
+
+      // Следующий вагон должен стать активным СРАЗУ (но не уезжать!)
+      // Это даёт возможность кликнуть по любому оставшемуся вагону
+      updateActiveWagon();
+    }
+
+    // Настройка начального состояния
+    // Убеждаемся, что только первый вагон активен
+    wagons.forEach((wagon, index) => {
+      if (index === 0) {
+        wagon.classList.add('active');
+        wagon.addEventListener('mouseenter', startLeaving);
+      } else {
+        wagon.classList.remove('active');
+      }
+    });
+
+  </script>
+
+</body>
+</html>

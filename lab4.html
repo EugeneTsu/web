@@ -1,0 +1,265 @@
+<!--
+Лабораторная работа N4. Объект Date
+Напишите скрипт в соответствии со своим вариантом. 
+Множество скриптов с часами и календарями должно быть работающим!
+Напишите скрипт-расписание звонков: в теле документа должны быть предусмотрены элементы 
+для ввода информации о времени начала и конца каждой пары, после ввода этой информации 
+расписание звонков должно появиться в виде таблички. 
+Клик левой клавишей мыши по табличке выводит информацию о том, 
+какая по счету пара идет, сколько часов и минут прошло с начала пары, 
+сколько часов/минут осталось до конца пары.
+-->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Лабораторная работа №4 — Расписание звонков</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      max-width: 800px;
+      margin: 0 auto;
+      background-color: #f9f9f9;
+    }
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    .input-section {
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    label {
+      display: block;
+      margin: 8px 0 4px;
+      font-weight: bold;
+    }
+    input[type="time"] {
+      padding: 6px;
+      margin-right: 10px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button {
+      margin-top: 10px;
+      padding: 8px 16px;
+      background: #3498db;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #2980b9;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background: white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border: 1px solid #ddd;
+    }
+    th {
+      background-color: #3498db;
+      color: white;
+    }
+    tr:hover {
+      background-color: #f1f9ff;
+      cursor: pointer;
+    }
+    .pair-number {
+      font-weight: bold;
+      color: #2c3e50;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Расписание звонков</h1>
+
+  <!-- Секция ввода пар -->
+  <div class="input-section">
+    <h2>Добавьте пары</h2>
+    <p>Введите время начала и окончания каждой пары:</p>
+    
+    <!-- Контейнер для динамического добавления полей -->
+    <div id="pairsContainer">
+      <!-- Пример первой пары -->
+      <div class="pair-input">
+        <label>Пара 1</label>
+        <input type="time" class="start-time" value="09:00"> — 
+        <input type="time" class="end-time" value="10:30">
+      </div>
+    </div>
+
+    <button type="button" id="addPairBtn">+ Добавить пару</button>
+    <button type="button" id="buildScheduleBtn">Построить расписание</button>
+  </div>
+
+  <!-- Таблица расписания (изначально скрыта) -->
+  <table id="scheduleTable" style="display: none;">
+    <thead>
+      <tr>
+        <th>№</th>
+        <th>Начало</th>
+        <th>Конец</th>
+        <th>Длительность</th>
+      </tr>
+    </thead>
+    <tbody id="scheduleBody">
+      <!-- Сюда будет вставляться расписание -->
+    </tbody>
+  </table>
+
+  <script>
+    // Глобальные переменные
+    let pairCount = 1; // счётчик пар для генерации новых полей
+
+    /* Добавляет новую строку ввода для следующей пары */
+    document.getElementById('addPairBtn').addEventListener('click', function() {
+      pairCount++;
+      const container = document.getElementById('pairsContainer');
+      const newPair = document.createElement('div');
+      newPair.className = 'pair-input';
+      newPair.innerHTML = `
+        <label>Пара ${pairCount}</label>
+        <input type="time" class="start-time"> — 
+        <input type="time" class="end-time">
+      `;
+      container.appendChild(newPair);
+    });
+
+    /* Строит таблицу расписания на основе введённых данных */
+    document.getElementById('buildScheduleBtn').addEventListener('click', function() {
+      const inputs = document.querySelectorAll('.pair-input');
+      const scheduleBody = document.getElementById('scheduleBody');
+      scheduleBody.innerHTML = ''; // очищаем старую таблицу
+
+      // Массив для хранения данных о парах
+      const pairs = [];
+
+      // Собираем данные из полей ввода
+      inputs.forEach((inputDiv, index) => {
+        const startInput = inputDiv.querySelector('.start-time');
+        const endInput = inputDiv.querySelector('.end-time');
+
+        // Проверка: оба поля заполнены
+        if (startInput.value && endInput.value) {
+          pairs.push({
+            number: index + 1,
+            start: startInput.value, // строка вида "09:00"
+            end: endInput.value      // строка вида "10:30"
+          });
+        }
+      });
+
+      // Если нет валидных пар — не показываем таблицу
+      if (pairs.length === 0) {
+        alert('Введите хотя бы одну пару с корректным временем!');
+        return;
+      }
+
+      // Создаём строки таблицы
+      pairs.forEach(pair => {
+        const row = document.createElement('tr');
+        const duration = calculateDuration(pair.start, pair.end);
+        row.innerHTML = `
+          <td class="pair-number">${pair.number}</td>
+          <td>${formatTimeForDisplay(pair.start)}</td>
+          <td>${formatTimeForDisplay(pair.end)}</td>
+          <td>${duration}</td>
+        `;
+        // Сохраняем данные пары в атрибуте строки (для последующего доступа при клике)
+        row.dataset.pair = JSON.stringify(pair);
+        scheduleBody.appendChild(row);
+      });
+
+      // Показываем таблицу
+      document.getElementById('scheduleTable').style.display = 'table';
+    });
+
+    /* Обработчик клика по таблице */
+    document.getElementById('scheduleTable').addEventListener('click', function(event) {
+      // Проверяем, что кликнули именно по строке с данными (tr)
+      const row = event.target.closest('tr');
+      if (!row || !row.dataset.pair) return;
+
+      const pair = JSON.parse(row.dataset.pair);
+      const now = new Date(); // текущее время
+
+      // Создаём объекты Date для начала и конца пары (сегодняшняя дата)
+      const startTime = parseTimeToToday(pair.start);
+      const endTime = parseTimeToToday(pair.end);
+
+      // Проверка: если текущее время вне интервала пары — выводим предупреждение
+      if (now < startTime || now > endTime) {
+        alert(`Пара №${pair.number} сейчас не идёт.\nОна проходит с ${pair.start} до ${pair.end}.`);
+        return;
+      }
+
+      // Разница в миллисекундах
+      const elapsedMs = now - startTime;      // прошло с начала
+      const remainingMs = endTime - now;      // осталось до конца
+
+      // Преобразуем миллисекунды в часы и минуты
+      const elapsed = msToHoursMinutes(elapsedMs);
+      const remaining = msToHoursMinutes(remainingMs);
+
+      // Формируем сообщение
+      const message = 
+        `Идёт пара №${pair.number}.\n` +
+        `Прошло: ${elapsed.hours} ч ${elapsed.minutes} мин.\n` +
+        `Осталось: ${remaining.hours} ч ${remaining.minutes} мин.`;
+
+      alert(message);
+    });
+
+    // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+
+    /* Преобразует строку времени "HH:MM" в объект Date с сегодняшней датой */
+    function parseTimeToToday(timeStr) {
+      const [hours, minutes] = timeStr.split(':').map(Number);
+      const now = new Date();
+      now.setHours(hours, minutes, 0, 0); // устанавливаем часы, минуты, секунды = 0
+      return now;
+    }
+
+    /* Преобразует миллисекунды в объект { hours, minutes } */
+    function msToHoursMinutes(ms) {
+      // Math.abs — на случай отрицательных значений (защита)
+      const totalMinutes = Math.floor(Math.abs(ms) / (1000 * 60));
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      return { hours, minutes };
+    }
+
+    /* Рассчитывает длительность пары в формате "X ч Y мин" */
+    function calculateDuration(start, end) {
+      const startMs = parseTimeToToday(start).getTime();
+      const endMs = parseTimeToToday(end).getTime();
+      const diffMs = endMs - startMs;
+      if (diffMs <= 0) return 'Некорректно';
+      const d = msToHoursMinutes(diffMs);
+      return `${d.hours} ч ${d.minutes} мин`;
+    }
+
+    /* Форматирует время для отображения (добавляет ведущие нули, если нужно)
+     * На самом деле input[type="time"] уже в правильном формате, но для надёжности
+     */
+    function formatTimeForDisplay(timeStr) {
+      return timeStr; 
+    }
+  </script>
+
+</body>
+</html>

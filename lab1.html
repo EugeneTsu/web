@@ -1,0 +1,74 @@
+<!--
+Лабораторная работа N1. Простые элементы DOM
+Напишите скрипт в соответствии со своим вариантом. 
+2. В теле документа расположен маркированный список и текстовая область. 
+Клик левой клавишей мыши по пункту маркированного списка добавляет в текстовую область 
+информацию о том, какое событие произошло, и текст пункта маркированного списка. 
+Двойной клик по пункту списка очищает текстовую область. 
+Фокусировка в текстовой области подсвечивает все пункты списка желтым цветом.
+-->
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Лабораторная работа №1 — Простые элементы DOM</title>
+  <style>
+    .highlight {
+      background-color: yellow;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Маркированный список -->
+  <ul id="itemList">
+    <li>Первый пункт</li>
+    <li>Второй пункт</li>
+    <li>Третий пункт</li>
+    <li>Четвёртый пункт</li>
+  </ul>
+
+  <!-- Текстовая область -->
+  <textarea id="outputArea" rows="10" cols="50" placeholder="Здесь будет отображаться информация о событиях..."></textarea>
+
+  <script>
+    // Получаем ссылки на DOM-элементы
+    const list = document.getElementById('itemList');               // весь список <ul>
+    const textarea = document.getElementById('outputArea');         // текстовая область
+    const listItems = list.querySelectorAll('li');                 // все пункты <li>
+
+    // Обработка клика по элементу списка
+    list.addEventListener('click', function(event) {
+      if (event.target.tagName === 'LI') { 
+        const itemText = event.target.textContent;
+
+        const message = `[Одиночный клик] Выбран пункт: "${itemText}"\n`;
+
+        textarea.value += message;
+      }
+    });
+
+    // Обработка двойного клика по элементу списка ===
+    list.addEventListener('dblclick', function(event) {
+      if (event.target.tagName === 'LI') {
+        // Очищаем текстовую область
+        textarea.value = '';
+      }
+    });
+
+    // Обработка фокуса на текстовой области
+    textarea.addEventListener('focus', function() {
+      // Добавляем класс highlight ко всем пунктам списка
+      listItems.forEach(item => item.classList.add('highlight'));
+    });
+
+    // Обработка потери фокуса текстовой областью
+    textarea.addEventListener('blur', function() {
+      // Убираем подсветку со всех пунктов
+      listItems.forEach(item => item.classList.remove('highlight'));
+    });
+  </script>
+
+</body>
+</html>
